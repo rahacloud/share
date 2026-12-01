@@ -17,17 +17,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Upload and deploy are two jobs, as GitHub documents it. In one job the
+  # deploy asked for the artifact half a second after the upload finished, and
+  # when GitHub's artifact list was not up to date yet it found none and failed
+  # (2026-11-25, and five runs in a row on 2026-12-01).
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       # Pushes made with GITHUB_TOKEN don't trigger workflows, so the daily
-      # run expires old shares and deploys the result in the same job.
+      # run expires old shares and deploys the result in the same run.
       - if: github.event_name != 'push'
         uses: extractions/setup-just@v2
       - if: github.event_name != 'push'
@@ -39,8 +40,16 @@ jobs:
           git commit -m "share: expire old secrets"
           git push
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

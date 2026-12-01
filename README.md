@@ -34,7 +34,7 @@ just revoke <id>                  # delete a share before it expires
 
 To take someone off a secret, revoke the share and send it again to the remaining people, then rotate the secret, since they may already have read it.
 
-The link works about a minute after `just new`, once the Pages deploy finishes. A daily workflow deletes shares older than 7 days.
+The link works about a minute after `just new` or `just send`, once the Pages deploy finishes. Both commands print the link at once and then wait until the site serves the share; `just revoke` waits until the site has dropped it. When that does not happen in three minutes the command fails and says so, because a failed deploy otherwise leaves a dead link, or a revoked share that is still served, until the next run. A daily workflow deletes shares older than 7 days.
 
 ## Security model
 

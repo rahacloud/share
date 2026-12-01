@@ -22,7 +22,7 @@ new file="-":
     git commit --quiet -m "share: add $id"
     git push --quiet
     echo "{{ base_url }}#$id.$key"
-    echo "Live in about a minute, once the Pages deploy finishes." >&2
+    just --justfile "{{ justfile() }}" wait "$id"
 
 # Encrypt a secret for people and teams (e.g. team:bitbarg,ali), push it, and print the link
 send to file="-":
@@ -59,7 +59,8 @@ send to file="-":
     git commit --quiet -m "share: add $id"
     git push --quiet
     echo "{{ base_url }}#$id"
-    echo "Readable by: ${names[*]}. Live in about a minute." >&2
+    echo "Readable by: ${names[*]}." >&2
+    just --justfile "{{ justfile() }}" wait "$id"
 
 # Register a public key someone sent from the #setup page (once per device they use)
 add-key name key:
@@ -112,6 +113,26 @@ revoke id:
     @git rm --quiet "s/{{ id }}.age"
     @git commit --quiet -m "share: revoke {{ id }}"
     @git push --quiet
+    @just --justfile "{{ justfile() }}" wait "{{ id }}" 404
+
+# Wait until the site serves a share (want=200) or has dropped it (want=404)
+[private]
+wait id want="200":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    url="{{ base_url }}s/{{ id }}.age"
+    echo "Waiting for the Pages deploy..." >&2
+    code=""
+    for _ in $(seq 36); do
+        code="$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$url" || true)"
+        if [[ "$code" == "{{ want }}" ]]; then
+            if [[ "{{ want }}" == "200" ]]; then echo "The link is live." >&2; else echo "The share is gone from the site." >&2; fi
+            exit 0
+        fi
+        sleep 5
+    done
+    echo "After 3 minutes $url still answers $code, not {{ want }}. The Pages deploy probably failed: look at 'gh run list --workflow pages', and start it again with 'gh workflow run pages'." >&2
+    exit 1
 
 # List shared secrets with the date each one was added
 list:
