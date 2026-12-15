@@ -12,7 +12,7 @@ new file="-":
     #!/usr/bin/env bash
     set -euo pipefail
     id="$(openssl rand -hex 16)"
-    key="$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-')"
+    key="$(age-keygen -pq=false 2>/dev/null | grep '^AGE-SECRET-KEY-')"
     recipient="$(age-keygen -y <<<"$key")"
     if [[ "{{ file }}" == "-" && -t 0 ]]; then
         echo "Paste the secret, then press Ctrl-D:" >&2
